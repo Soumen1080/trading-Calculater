@@ -13,6 +13,10 @@ export default function PriceSlider({ buyPrice, currentSellPrice, onChange }) {
   // We want to snap to nearest 0.05
   const step = 0.05
 
+  const currentSP = parseFloat(currentSellPrice) || bp
+  const diff = currentSP - bp
+  const percentDiff = (bp > 0) ? ((diff / bp) * 100) : 0
+
   return (
     <div className="card w-full py-4 mt-2">
       <div className="flex items-center justify-between mb-4">
@@ -20,9 +24,16 @@ export default function PriceSlider({ buyPrice, currentSellPrice, onChange }) {
           <MoveHorizontal size={14} />
           Simulate Sell Price
         </label>
-        <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
-          ₹{Number(currentSellPrice || bp).toFixed(2)}
-        </span>
+        <div className="text-right">
+          <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
+            ₹{currentSP.toFixed(2)}
+          </span>
+          {diff !== 0 && (
+            <span className={`ml-2 text-xs font-semibold ${diff > 0 ? 'text-green-500' : 'text-red-500'}`}>
+              {diff > 0 ? '+' : ''}{percentDiff.toFixed(2)}% (₹{Math.abs(diff).toFixed(2)})
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="relative pt-2 pb-1 px-1">

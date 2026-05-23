@@ -3,6 +3,10 @@
  * All rates are SEBI-mandated + broker-standard as of 2026
  */
 
+function normalizeSegment(segment) {
+  return segment === 'shortterm' ? 'delivery' : segment
+}
+
 // ─── Broker Brokerage Config ───────────────────────────────────────────────
 
 const BROKERS = {
@@ -81,7 +85,7 @@ const RATES = {
 function calcBrokerage(brokerKey, segment, buyValue, sellValue) {
   const broker = BROKERS[brokerKey]
   if (!broker) return 0
-  const cfg = broker[segment]
+  const cfg = broker[normalizeSegment(segment)]
   if (!cfg) return 0
 
   // For intraday/delivery/shortterm we apply per-side; for F&O it's per order
@@ -113,9 +117,7 @@ export function calculate({ buyPrice, sellPrice, quantity, segment, broker }) {
     return null
   }
 
-  // For options, turnover is based on premium (buy+sell price), not notional
-  const isOptions = segment === 'options'
-  const isFutures = segment === 'futures'
+  const chargeSegment = normalizeSegment(segment)
 
   const buyValue  = bp * qty
   const sellValue = sp * qty
@@ -127,7 +129,7 @@ export function calculate({ buyPrice, sellPrice, quantity, segment, broker }) {
   const brokerage = calcBrokerage(broker, segment, buyValue, sellValue)
 
   // ── STT ──
-  const sttRates = RATES.stt[segment] || {}
+  const sttRates = RATES.stt[chargeSegment] || {}
   let stt = 0
   if (sttRates.buy)  stt += buyValue  * sttRates.buy
   if (sttRates.sell) {
@@ -136,7 +138,7 @@ export function calculate({ buyPrice, sellPrice, quantity, segment, broker }) {
   }
 
   // ── Exchange Transaction Charges ──
-  const exchRate = RATES.exchange[segment] || 0
+  const exchRate = RATES.exchange[chargeSegment] || 0
   const exchange = turnover * exchRate
 
   // ── GST (18% on brokerage + exchange charges) ──
@@ -146,7 +148,7 @@ export function calculate({ buyPrice, sellPrice, quantity, segment, broker }) {
   const sebi = turnover * RATES.sebi
 
   // ── Stamp Duty (on buy value only) ──
-  const stampRate = RATES.stamp[segment] || 0
+  const stampRate = RATES.stamp[chargeSegment] || 0
   const stamp = buyValue * stampRate
 
   const totalCharges = brokerage + stt + exchange + gst + sebi + stamp
